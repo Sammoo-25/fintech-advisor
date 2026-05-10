@@ -1,0 +1,37 @@
+version: "3.9"
+
+# Development overrides.
+# Docker Compose auto-merges this with docker-compose.yml in dev.
+# In production, use: docker-compose -f docker-compose.yml up
+# (omit the override file explicitly)
+
+services:
+  api:
+    build:
+      target: builder  # Use builder stage (has all tools) for dev
+    command: >
+      uvicorn app.main:app
+      --host 0.0.0.0
+      --port 8000
+      --reload
+      --reload-dir /app/app
+      --log-level debug
+    volumes:
+      # Mount source code for hot reload — changes reflect without rebuild
+      - ../backend:/app:cached
+    environment:
+      DEBUG: "true"
+      LOG_FORMAT: "console"   # Human-readable logs in dev terminal
+      DB_ECHO: "false"        # Set "true" to see all SQL (very verbose)
+      ENABLE_DOCS: "true"
+    ports:
+      - "8000:8000"
+      - "5678:5678"  # debugpy remote debugger port
+
+  postgres:
+    ports:
+      - "5432:5432"  # Expose for local tools (pgAdmin, TablePlus, etc.)
+
+  redis:
+    ports:
+      - "6379:6379"  # Expose for local inspection (redis-cli, RedisInsight)
